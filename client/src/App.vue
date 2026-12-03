@@ -1,9 +1,40 @@
 <template>
-  <div class="app-shell" :class="{ 'is-narrow': isNarrow }">
-    <!-- Backdrop: only shown when the sidebar is expanded as an overlay on narrow screens -->
-    <div v-if="isNarrow && !collapsed" class="sidebar-backdrop" @click="collapsed = true"></div>
+  <div class="app-shell" :class="{ 'is-narrow': isNarrow, 'is-phone': isPhone }">
+    <!-- Phone only: slim sticky top bar holding the drawer's menu button -->
+    <header v-if="isPhone" class="mobile-bar">
+      <button
+        ref="menuButton"
+        type="button"
+        class="mobile-menu-btn"
+        aria-controls="sidebar"
+        :aria-expanded="drawerOpen"
+        :aria-label="t('nav.openMenu')"
+        :title="t('nav.openMenu')"
+        @click="openDrawer"
+      >
+        <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 5.5H17M3 10H17M3 14.5H17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      </button>
+      <span class="mobile-title">{{ t('nav.companyName') }}</span>
+    </header>
 
-    <aside id="sidebar" class="sidebar" :class="{ collapsed }">
+    <!-- Backdrop: shown when the sidebar is expanded as an overlay (tablet) or the phone drawer is open -->
+    <div
+      v-if="(isPhone && drawerOpen) || (isNarrow && !isPhone && !collapsed)"
+      class="sidebar-backdrop"
+      @click="isPhone ? closeDrawer() : (collapsed = true)"
+    ></div>
+
+    <aside
+      id="sidebar"
+      ref="sidebarEl"
+      class="sidebar"
+      :class="{ collapsed: collapsed && !isPhone, 'drawer-open': isPhone && drawerOpen }"
+      :aria-hidden="isPhone && !drawerOpen ? 'true' : null"
+      :inert="isPhone && !drawerOpen"
+      @keydown="onSidebarKeydown"
+    >
       <div class="sidebar-brand">
         <div class="brand-text">
           <span class="brand-name">{{ t('nav.companyName') }}</span>
@@ -12,11 +43,11 @@
         <button
           type="button"
           class="sidebar-toggle"
-          :aria-expanded="!collapsed"
+          :aria-expanded="isPhone ? drawerOpen : !collapsed"
           aria-controls="sidebar"
-          :aria-label="collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
-          :title="collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
-          @click="toggleSidebar"
+          :aria-label="isPhone ? t('nav.closeMenu') : collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
+          :title="isPhone ? t('nav.closeMenu') : collapsed ? t('nav.expandSidebar') : t('nav.collapseSidebar')"
+          @click="isPhone ? closeDrawer() : toggleSidebar()"
         >
           <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
             <rect x="3" y="4" width="14" height="12" rx="2" stroke="currentColor" stroke-width="1.5"/>
@@ -106,7 +137,8 @@
 </template>
 
 <script>
-import { ref, onMounted, onBeforeUnmount, computed } from 'vue'
+import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from 'vue'
+import { useRoute } from 'vue-router'
 import { api } from './api'
 import { useAuth } from './composables/useAuth'
 import { useI18n } from './composables/useI18n'
@@ -178,13 +210,68 @@ export default {
       // Entering narrow forces the rail; leaving it restores the saved choice
       collapsed.value = e.matches ? true : readStoredCollapse() === true
     }
-    const onKeydown = (e) => {
-      if (e.key === 'Escape' && isNarrow.value && !collapsed.value) collapsed.value = true
+    // Phone (<640px): the sidebar is an off-canvas drawer, not a rail.
+    const phoneMql = window.matchMedia('(max-width: 639px)')
+    const isPhone = ref(phoneMql.matches)
+    const drawerOpen = ref(false)
+    const menuButton = ref(null)
+    const sidebarEl = ref(null)
+
+    const focusableIn = () =>
+      sidebarEl.value
+        ? Array.from(sidebarEl.value.querySelectorAll('a[href], button:not([disabled])'))
+        : []
+
+    const openDrawer = async () => {
+      drawerOpen.value = true
+      // Wait for :inert to clear, otherwise focus() is a no-op on an inert subtree
+      await nextTick()
+      const first = sidebarEl.value && sidebarEl.value.querySelector('.nav-item')
+      if (first) first.focus()
     }
+    const closeDrawer = ({ restoreFocus = true } = {}) => {
+      if (!drawerOpen.value) return
+      drawerOpen.value = false
+      if (restoreFocus && menuButton.value) menuButton.value.focus()
+    }
+    // Basic focus trap: Tab wraps between first and last focusable element in the drawer
+    const onSidebarKeydown = (e) => {
+      if (e.key !== 'Tab' || !isPhone.value || !drawerOpen.value) return
+      const items = focusableIn()
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
+
+    const onPhoneChange = (e) => {
+      isPhone.value = e.matches
+      drawerOpen.value = false
+    }
+
+    const onKeydown = (e) => {
+      if (e.key !== 'Escape') return
+      if (isPhone.value) closeDrawer()
+      else if (isNarrow.value && !collapsed.value) collapsed.value = true
+    }
+
+    // Navigating closes the drawer. Focus goes back to the menu button, which
+    // is harmless: the new page has no better focus target.
+    const route = useRoute()
+    watch(() => route.fullPath, () => closeDrawer())
+
     mql.addEventListener('change', onBreakpointChange)
+    phoneMql.addEventListener('change', onPhoneChange)
     window.addEventListener('keydown', onKeydown)
     onBeforeUnmount(() => {
       mql.removeEventListener('change', onBreakpointChange)
+      phoneMql.removeEventListener('change', onPhoneChange)
       window.removeEventListener('keydown', onKeydown)
     })
 
@@ -260,6 +347,13 @@ export default {
       navItems,
       collapsed,
       isNarrow,
+      isPhone,
+      drawerOpen,
+      menuButton,
+      sidebarEl,
+      openDrawer,
+      closeDrawer,
+      onSidebarKeydown,
       toggleSidebar,
       showProfileDetails,
       showTasks,
@@ -541,6 +635,74 @@ body {
   z-index: 150;
 }
 
+/* Phone (<640px): sidebar becomes an off-canvas drawer opened from the top bar.
+   The sidebar keeps its full width (never the rail) and slides in with transform;
+   hidden state also uses inert/aria-hidden so it is not focusable. */
+.mobile-bar {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .mobile-bar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: 56px;
+    padding: 0 var(--space-4);
+    background: var(--color-sidebar-bg);
+    color: #ffffff;
+  }
+
+  .app-shell .content-column,
+  .app-shell.is-narrow .content-column,
+  .app-shell.is-narrow .sidebar.collapsed ~ .content-column {
+    margin-left: 0;
+  }
+
+  .app-shell .sidebar {
+    width: var(--sidebar-width);
+    max-width: 85vw;
+    transform: translateX(-100%);
+    transition: transform 0.2s ease;
+    visibility: hidden;
+  }
+
+  .app-shell .sidebar.drawer-open {
+    transform: translateX(0);
+    visibility: visible;
+  }
+
+  .sidebar-backdrop {
+    z-index: 190;
+  }
+}
+
+.mobile-menu-btn {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-md);
+  color: var(--color-sidebar-text);
+  cursor: pointer;
+}
+
+.mobile-menu-btn:hover {
+  background: var(--color-sidebar-hover-bg);
+  color: #ffffff;
+}
+
+.mobile-title {
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
 .main-content {
   flex: 1;
   width: 100%;
@@ -720,6 +882,12 @@ tbody tr:hover {
 .btn-ghost:hover {
   background: var(--color-surface-muted);
   color: var(--color-text);
+}
+
+.btn-sm {
+  height: 30px;
+  padding: 0 var(--space-3);
+  font-size: var(--text-sm);
 }
 
 .btn-primary:disabled,

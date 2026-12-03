@@ -183,7 +183,8 @@ const handleLogout = () => {
   position: absolute;
   /* Opens upward and to the right of the sidebar so it is never clipped */
   bottom: 0;
-  left: calc(100% + var(--space-2));
+  /* The footer has var(--space-3) side padding, so offset by it plus a gap to clear the sidebar edge */
+  left: calc(100% + var(--space-3) + var(--space-2));
   min-width: 280px;
   background: var(--color-surface);
   border: 1px solid var(--color-border);

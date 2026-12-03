@@ -110,6 +110,13 @@ export default {
   z-index: 90;
 }
 
+/* Phone: the 56px sticky mobile bar sits above, so stick just below it */
+@media (max-width: 639px) {
+  .filters-bar {
+    top: 56px;
+  }
+}
+
 .filters-container {
   max-width: var(--content-max-width);
   margin: 0 auto;

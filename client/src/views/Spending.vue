@@ -741,7 +741,7 @@ export default {
 
 .category-bar {
   height: 100%;
-  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 100%);
+  background: var(--color-info);
   border-radius: 4px;
   transition: width 0.6s ease;
 }

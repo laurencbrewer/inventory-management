@@ -9,6 +9,8 @@ export default {
     reports: 'Reports',
     collapseSidebar: 'Collapse sidebar',
     expandSidebar: 'Expand sidebar',
+    openMenu: 'Open menu',
+    closeMenu: 'Close menu',
     companyName: 'Catalyst Components',
     subtitle: 'Inventory Management System'
   },
