@@ -24,10 +24,10 @@ def filter_by_month(items: list, month: Optional[str]) -> list:
         # Handle quarters
         if month in QUARTER_MAP:
             months = QUARTER_MAP[month]
-            return [item for item in items if any(m in item.get('order_date', '') for m in months)]
+            return [item for item in items if any(m in (item.get('order_date') or '') for m in months)]
     else:
         # Direct month match
-        return [item for item in items if month in item.get('order_date', '')]
+        return [item for item in items if month in (item.get('order_date') or '')]
 
     return items
 
@@ -241,23 +241,26 @@ def get_recent_transactions():
     return recent_transactions
 
 @app.get("/api/reports/quarterly")
-def get_quarterly_reports():
-    """Get quarterly performance reports"""
-    # Calculate quarterly statistics from orders
+def get_quarterly_reports(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None
+):
+    """Get quarterly performance reports (same optional filters as /api/orders)"""
+    # Filter first, then aggregate; an empty filtered list yields []
+    filtered_orders = apply_filters(orders, warehouse, category, status)
+    filtered_orders = filter_by_month(filtered_orders, month)
     quarters = {}
 
-    for order in orders:
-        order_date = order.get('order_date', '')
-        # Determine quarter
-        if '2025-01' in order_date or '2025-02' in order_date or '2025-03' in order_date:
-            quarter = 'Q1-2025'
-        elif '2025-04' in order_date or '2025-05' in order_date or '2025-06' in order_date:
-            quarter = 'Q2-2025'
-        elif '2025-07' in order_date or '2025-08' in order_date or '2025-09' in order_date:
-            quarter = 'Q3-2025'
-        elif '2025-10' in order_date or '2025-11' in order_date or '2025-12' in order_date:
-            quarter = 'Q4-2025'
-        else:
+    for order in filtered_orders:
+        # `or ''` guards against a null order_date (get default only covers a missing key)
+        order_date = order.get('order_date') or ''
+        # Derive quarter from QUARTER_MAP (substring match, same as filter_by_month);
+        # orders outside 2025 match nothing and are skipped
+        quarter = next((q for q, months in QUARTER_MAP.items()
+                        if any(m in order_date for m in months)), None)
+        if quarter is None:
             continue
 
         if quarter not in quarters:
@@ -287,12 +290,20 @@ def get_quarterly_reports():
     return result
 
 @app.get("/api/reports/monthly-trends")
-def get_monthly_trends():
-    """Get month-over-month trends"""
+def get_monthly_trends(
+    warehouse: Optional[str] = None,
+    category: Optional[str] = None,
+    status: Optional[str] = None,
+    month: Optional[str] = None
+):
+    """Get month-over-month trends (same optional filters as /api/orders)"""
+    # Filter first, then aggregate; an empty filtered list yields []
+    filtered_orders = apply_filters(orders, warehouse, category, status)
+    filtered_orders = filter_by_month(filtered_orders, month)
     months = {}
 
-    for order in orders:
-        order_date = order.get('order_date', '')
+    for order in filtered_orders:
+        order_date = order.get('order_date') or ''  # None-safe
         if not order_date:
             continue
 
