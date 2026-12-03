@@ -812,9 +812,23 @@ export default {
 
 .charts-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  /* minmax(0, 1fr) rather than 1fr: a bare 1fr has an implicit min-width of
+     its content, so a wide chart would stretch the column and cause
+     horizontal page scroll next to the sidebar. */
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.25rem;
   margin-bottom: 1.5rem;
+}
+
+.charts-grid > .card {
+  min-width: 0;
+}
+
+/* Stack charts when the content area is too narrow for two columns */
+@media (max-width: 1279px) {
+  .charts-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .chart-card.full-width {
@@ -860,11 +874,17 @@ export default {
 /* Order Health Dashboard Styles */
 .order-health-container {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* minmax(0,..): see .charts-grid */
   gap: 1.5rem;
   align-items: center;
   padding: 1rem;
   min-height: 240px;
+}
+
+@media (max-width: 639px) {
+  .order-health-container {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .order-health-chart {
@@ -954,6 +974,7 @@ export default {
 }
 
 .horizontal-bar-chart {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 1.5rem;

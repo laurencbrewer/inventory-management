@@ -2,6 +2,10 @@
   <div class="profile-menu">
     <button
       class="profile-button"
+      :aria-label="currentUser.name"
+      :title="currentUser.name"
+      aria-haspopup="true"
+      :aria-expanded="isDropdownOpen"
       @click="toggleDropdown"
       @blur="handleBlur"
     >
@@ -123,26 +127,27 @@ const handleLogout = () => {
 .profile-button {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  padding: 0.5rem 0.875rem;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  width: 100%;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--color-sidebar-border);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease;
   font-family: inherit;
 }
 
 .profile-button:hover {
-  background: #f8fafc;
-  border-color: #cbd5e1;
+  background: var(--color-sidebar-hover-bg);
 }
 
 .avatar {
+  flex-shrink: 0;
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  background: var(--color-accent);
   color: white;
   display: flex;
   align-items: center;
@@ -153,13 +158,20 @@ const handleLogout = () => {
 }
 
 .profile-name {
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: #0f172a;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--text-base);
+  font-weight: var(--weight-medium);
+  color: var(--color-sidebar-text);
 }
 
 .chevron {
-  color: #64748b;
+  flex-shrink: 0;
+  color: var(--color-sidebar-muted);
   transition: transform 0.2s ease;
 }
 
@@ -169,13 +181,14 @@ const handleLogout = () => {
 
 .dropdown-menu {
   position: absolute;
-  top: calc(100% + 0.5rem);
-  right: 0;
+  /* Opens upward and to the right of the sidebar so it is never clipped */
+  bottom: 0;
+  left: calc(100% + var(--space-2));
   min-width: 280px;
-  background: white;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popover);
   z-index: 1000;
   overflow: hidden;
 }
@@ -192,7 +205,7 @@ const handleLogout = () => {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #2563eb 0%, #1e40af 100%);
+  background: var(--color-accent);
   color: white;
   display: flex;
   align-items: center;
@@ -269,7 +282,7 @@ const handleLogout = () => {
 
 .task-badge {
   margin-left: auto;
-  background: #2563eb;
+  background: var(--color-accent);
   color: white;
   font-size: 0.75rem;
   font-weight: 600;
@@ -277,5 +290,19 @@ const handleLogout = () => {
   border-radius: 12px;
   min-width: 20px;
   text-align: center;
+}
+</style>
+
+<!-- Unscoped on purpose: reacts to the .sidebar.collapsed ancestor owned by App.vue -->
+<style>
+/* Collapsed rail: avatar only */
+.sidebar.collapsed .profile-button {
+  justify-content: center;
+  padding: var(--space-2) 0;
+}
+
+.sidebar.collapsed .profile-name,
+.sidebar.collapsed .profile-button .chevron {
+  display: none;
 }
 </style>

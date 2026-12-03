@@ -242,23 +242,17 @@ export default {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap; /* title and search stack on narrow screens */
   gap: 1.5rem;
-  padding: 1.25rem 1.5rem;
-  border-bottom: 1px solid #e2e8f0;
-}
-
-.card-title {
-  font-size: 1rem;
-  font-weight: 600;
-  color: #0f172a;
-  margin: 0;
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .search-box {
   position: relative;
   display: flex;
   align-items: center;
-  min-width: 300px;
+  min-width: min(300px, 100%); /* never wider than its container on phones */
 }
 
 .search-icon {
@@ -324,9 +318,7 @@ export default {
   color: #64748b;
 }
 
-.error {
-  color: #ef4444;
-}
+
 
 .clickable-row {
   cursor: pointer;
