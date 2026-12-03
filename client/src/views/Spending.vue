@@ -519,6 +519,7 @@ export default {
 
 .chart-legend {
   display: flex;
+  flex-wrap: wrap; /* legend wraps instead of widening the page on phones */
   gap: 1.5rem;
   font-size: 0.875rem;
 }
@@ -545,7 +546,7 @@ export default {
 
 .stats-grid-finance {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
   gap: 1.5rem;
   margin-bottom: 2rem;
 }
@@ -610,6 +611,7 @@ export default {
 }
 
 .chart-container {
+  overflow-x: auto; /* bars scroll inside the card on narrow screens, not the page */
   padding: 1.5rem 0;
 }
 
@@ -631,6 +633,7 @@ export default {
 
 .chart-area {
   flex: 1;
+  min-width: 320px; /* below this, .chart-container scrolls rather than crushing the bars */
   display: flex;
   align-items: flex-end;
   justify-content: space-around;
@@ -694,7 +697,8 @@ export default {
 
 .two-column-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+  /* min(): fixed grid floors overflow phone-width content */
+  grid-template-columns: repeat(auto-fit, minmax(min(450px, 100%), 1fr));
   gap: 1.75rem;
 }
 
